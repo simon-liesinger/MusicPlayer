@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Player</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <div id="sidebar">
+            <div id="sidebar-header">
+                <h2>Playlists</h2>
+                <div id="sidebar-actions">
+                    <button id="btn-new-playlist" title="New Playlist">+</button>
+                    <button id="btn-import" title="Import from Spotify">⬇</button>
+                </div>
+            </div>
+            <div id="playlist-list"></div>
+        </div>
+
+        <div id="main-content">
+            <div id="welcome-view" class="view active">
+                <div class="centered-message">
+                    <h1>Music Player</h1>
+                    <p>Create a playlist or import from Spotify to get started.</p>
+                </div>
+            </div>
+
+            <div id="playlist-view" class="view">
+                <div id="playlist-header">
+                    <h2 id="playlist-title"></h2>
+                    <div id="playlist-actions">
+                        <button id="btn-queue-block" class="action-btn" title="Add all songs as a shuffled block">Queue Block</button>
+                        <button id="btn-queue-shuffle" class="action-btn secondary" title="Add songs individually at random positions">Queue Mix</button>
+                        <button id="btn-add-song" class="action-btn secondary">Add Song</button>
+                        <button id="btn-delete-selected" class="action-btn danger" style="display:none">Delete Selected</button>
+                    </div>
+                </div>
+                <div id="song-list"></div>
+            </div>
+
+            <div id="import-view" class="view">
+                <div id="import-container">
+                    <h2>Import from Spotify</h2>
+                    <div id="import-url-form">
+                        <input type="text" id="spotify-url-input" placeholder="Paste Spotify playlist URL...">
+                        <button id="btn-fetch-playlist" class="action-btn">Fetch</button>
+                    </div>
+                    <div id="import-status" style="display:none"></div>
+                    <div id="import-tracks" style="display:none">
+                        <div id="import-tracks-header">
+                            <span id="import-tracks-count"></span>
+                            <button id="btn-download-all" class="action-btn">Download All</button>
+                        </div>
+                        <div id="import-tracks-list"></div>
+                    </div>
+                    <div id="import-progress" style="display:none">
+                        <div id="import-progress-text"></div>
+                        <div class="progress-bar"><div id="import-progress-bar" class="progress-fill"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="add-song-view" class="view">
+                <div id="add-song-container">
+                    <h2>Add Song</h2>
+                    <div id="search-form">
+                        <input type="text" id="search-input" placeholder="Search YouTube or paste URL...">
+                        <button id="btn-search" class="action-btn">Search</button>
+                        <button id="btn-import-local" class="action-btn secondary">Local File</button>
+                    </div>
+                    <div id="search-results"></div>
+                    <div id="download-status" style="display:none"></div>
+                </div>
+            </div>
+
+            <div id="settings-view" class="view">
+                <div id="settings-container">
+                    <h2>Settings</h2>
+                    <div class="settings-section">
+                        <h3>yt-dlp</h3>
+                        <div id="ytdlp-status"></div>
+                    </div>
+                    <div class="settings-section">
+                        <h3>Spotify API (Optional)</h3>
+                        <p class="settings-hint">Only needed if playlist scraping doesn't work.</p>
+                        <div id="spotify-config-status"></div>
+                        <div id="spotify-config-form">
+                            <input type="text" id="spotify-client-id" placeholder="Client ID">
+                            <input type="text" id="spotify-client-secret" placeholder="Client Secret">
+                            <button id="btn-save-spotify" class="action-btn">Save</button>
+                            <button id="btn-clear-spotify" class="action-btn danger" style="display:none">Clear</button>
+                        </div>
+                    </div>
+                    <div class="settings-section">
+                        <h3>Download Sources</h3>
+                        <p class="settings-hint">During import, SoundCloud is tried first. Enable YouTube as a fallback for songs not found there.</p>
+                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                            <input type="checkbox" id="allow-youtube">
+                            Accept YouTube as fallback
+                        </label>
+                    </div>
+                    <div class="settings-section">
+                        <h3>Audio Normalization</h3>
+                        <p class="settings-hint">Re-analyze loudness for all songs to enable volume normalization.</p>
+                        <div id="reanalyze-status"></div>
+                        <button id="btn-reanalyze-all" class="action-btn">Re-analyze All Songs</button>
+                    </div>
+                    <div class="settings-section">
+                        <h3>Updates</h3>
+                        <div id="update-status"></div>
+                        <button id="btn-check-update" class="action-btn">Check for Updates</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="now-playing-bar" style="display:none">
+        <div id="np-info">
+            <img id="np-artwork" src="" alt="">
+            <div id="np-text">
+                <span id="np-title"></span>
+                <span id="np-artist"></span>
+            </div>
+        </div>
+        <div id="np-controls">
+            <button id="btn-prev" class="np-btn">⏮</button>
+            <button id="btn-play" class="np-btn play-btn">▶</button>
+            <button id="btn-next" class="np-btn">⏭</button>
+            <button id="btn-repeat" class="np-btn">🔁</button>
+            <button id="btn-queue" class="np-btn" title="Queue"><span id="queue-count"></span>☰</button>
+        </div>
+        <div id="np-progress">
+            <span id="np-time-current">0:00</span>
+            <div id="np-seek-bar" class="progress-bar">
+                <div id="np-seek-fill" class="progress-fill"></div>
+            </div>
+            <span id="np-time-total">0:00</span>
+        </div>
+        <div id="np-volume">
+            <input type="range" id="volume-slider" min="0" max="100" value="100">
+        </div>
+    </div>
+
+    <!-- Now Playing Modal -->
+    <div id="now-playing-modal" style="display:none">
+        <div id="modal-backdrop"></div>
+        <div id="modal-content">
+            <img id="modal-artwork" src="" alt="">
+            <h2 id="modal-title"></h2>
+            <p id="modal-artist"></p>
+            <div id="modal-seek">
+                <span id="modal-time-current">0:00</span>
+                <div id="modal-seek-bar" class="progress-bar">
+                    <div id="modal-seek-fill" class="progress-fill"></div>
+                </div>
+                <span id="modal-time-total">0:00</span>
+            </div>
+            <div id="modal-controls">
+                <button id="modal-prev" class="np-btn">⏮</button>
+                <button id="modal-play" class="np-btn play-btn">▶</button>
+                <button id="modal-next" class="np-btn">⏭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Queue viewer panel -->
+    <div id="queue-viewer">
+        <div id="queue-viewer-header">
+            <h3>Queue</h3>
+            <button id="btn-clear-queue" class="action-btn secondary" style="font-size:11px;padding:4px 10px">Clear</button>
+        </div>
+        <div id="queue-list"></div>
+    </div>
+
+    <!-- Context menu -->
+    <div id="context-menu" style="display:none">
+        <div class="ctx-item" data-action="play">Play</div>
+        <div class="ctx-item" data-action="remove">Remove</div>
+        <div class="ctx-item" data-action="copy">Copy to...</div>
+    </div>
+
+    <!-- Playlist context menu -->
+    <div id="playlist-context-menu" style="display:none">
+        <div class="ctx-item" data-action="rename">Rename</div>
+        <div class="ctx-item" data-action="delete">Delete</div>
+    </div>
+
+    <!-- Input dialog (replaces prompt/confirm which don't work in WebView) -->
+    <div id="input-dialog" style="display:none">
+        <div class="dialog-backdrop"></div>
+        <div class="dialog-box">
+            <div id="dialog-title" class="dialog-title"></div>
+            <input type="text" id="dialog-input" class="dialog-input">
+            <div class="dialog-buttons">
+                <button id="dialog-cancel" class="action-btn secondary">Cancel</button>
+                <button id="dialog-ok" class="action-btn">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm dialog -->
+    <div id="confirm-dialog" style="display:none">
+        <div class="dialog-backdrop"></div>
+        <div class="dialog-box">
+            <div id="confirm-title" class="dialog-title"></div>
+            <div class="dialog-buttons">
+                <button id="confirm-cancel" class="action-btn secondary">Cancel</button>
+                <button id="confirm-ok" class="action-btn danger">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notifications -->
+    <div id="toast-container"></div>
+
+    <audio id="audio-element"></audio>
+
+    <script src="js/app.js"></script>
+    <script src="js/player.js"></script>
+    <script src="js/playlists.js"></script>
+    <script src="js/import.js"></script>
+    <script src="js/search.js"></script>
+    <script src="js/settings.js"></script>
+</body>
+</html>
